@@ -1,0 +1,24 @@
+{
+  "name": "smart-agriculture-monitoring",
+  "version": "1.0.0",
+  "description": "Smart Agriculture Monitoring System with FastAPI backend and React dashboard",
+  "private": true,
+  "scripts": {
+    "start": "cd frontend-react && npm start",
+    "start-frontend": "cd frontend-react && npm start",
+    "start-backend": "cd backend && python -m uvicorn app.main:app --reload",
+    "start-streamlit": "cd frontend-streamlit && streamlit run app.py",
+    "install-all": "cd frontend-react && npm install && cd ../backend && pip install -r requirements.txt && cd ../frontend-streamlit && pip install -r requirements.txt",
+    "build": "cd frontend-react && npm run build"
+  },
+  "keywords": [
+    "agriculture",
+    "monitoring",
+    "disease-detection",
+    "sensor-analysis",
+    "fastapi",
+    "react"
+  ],
+  "author": "",
+  "license": "ISC"
+}
