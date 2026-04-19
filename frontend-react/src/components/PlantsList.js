@@ -5,11 +5,8 @@ import './PlantsList.css';
 function PlantsList({ plants, loading, onAddPlant, apiBase }) {
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
-    species: '',
-    variety: '',
-    location: '',
-    soil_type: ''
+    plant_id: '',
+    plant_name: ''
   });
 
   const handleInputChange = (e) => {
@@ -23,7 +20,7 @@ function PlantsList({ plants, loading, onAddPlant, apiBase }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     onAddPlant(formData);
-    setFormData({ name: '', species: '', variety: '', location: '', soil_type: '' });
+    setFormData({ plant_id: '', plant_name: '' });
     setShowForm(false);
   };
 
@@ -46,55 +43,25 @@ function PlantsList({ plants, loading, onAddPlant, apiBase }) {
       {showForm && (
         <form className="plant-form card" onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Plant Name *</label>
+            <label>Plant ID *</label>
             <input 
               type="text"
-              name="name"
-              value={formData.name}
+              name="plant_id"
+              value={formData.plant_id}
               onChange={handleInputChange}
+              placeholder="e.g., tomato_001"
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Species *</label>
+            <label>Plant Name</label>
             <input 
               type="text"
-              name="species"
-              value={formData.species}
+              name="plant_name"
+              value={formData.plant_name}
               onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Variety</label>
-            <input 
-              type="text"
-              name="variety"
-              value={formData.variety}
-              onChange={handleInputChange}
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Location *</label>
-            <input 
-              type="text"
-              name="location"
-              value={formData.location}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Soil Type</label>
-            <input 
-              type="text"
-              name="soil_type"
-              value={formData.soil_type}
-              onChange={handleInputChange}
+              placeholder="e.g., Cherry Tomato"
             />
           </div>
 

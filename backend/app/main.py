@@ -8,8 +8,9 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 # Add parent directory to path for config import
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
-from app.routes import plants_router, analysis_router, alerts_router
+from config import settings, engine
+from app.models.database import Base
+from app.routes import plants_router, sensor_data_router, analysis_router, analysis_results_router, alerts_router
 
 # Configure logging
 logging.basicConfig(
@@ -17,6 +18,9 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# Create database tables
+Base.metadata.create_all(bind=engine)
 
 # Create FastAPI app
 app = FastAPI(
@@ -42,7 +46,9 @@ app.add_middleware(
 
 # Include routers
 app.include_router(plants_router)
+app.include_router(sensor_data_router)
 app.include_router(analysis_router)
+app.include_router(analysis_results_router)
 app.include_router(alerts_router)
 
 @app.get("/")

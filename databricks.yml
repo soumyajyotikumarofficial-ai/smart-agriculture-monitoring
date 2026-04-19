@@ -1,0 +1,101 @@
+# Databricks Asset Bundle for Smart Agriculture Monitoring
+# Based on https://github.com/databricks/app-templates/tree/main/e2e-chatbot-app-next
+
+bundle:
+  name: smart-agriculture-monitoring
+
+variables:
+  # Default serving endpoint name - update this with your actual endpoint
+  serving_endpoint_name: "your-serving-endpoint-name"
+  # Environment target
+  environment: "dev"
+
+# Databricks workspace configuration
+workspace:
+  # Update these with your Databricks workspace details
+  host: https://your-workspace.cloud.databricks.com
+  # Authentication will be handled via Databricks CLI
+
+# Resources to be created
+resources:
+  # Lakebase database for storing plant data and analysis results
+  database:
+    chatbot_lakebase:
+      comment: "Database for Smart Agriculture Monitoring System"
+      properties:
+        location: "s3://your-bucket/path/"  # Update with your S3 location
+
+  # MLflow experiment for tracking analysis results (optional)
+  experiments:
+    - name: agriculture_analysis_experiment
+      comment: "MLflow experiment for plant analysis results"
+
+# Environments
+environments:
+  dev:
+    workspace:
+      host: https://your-dev-workspace.cloud.databricks.com
+    variables:
+      serving_endpoint_name: "agriculture-dev-endpoint"
+
+  staging:
+    workspace:
+      host: https://your-staging-workspace.cloud.databricks.com
+    variables:
+      serving_endpoint_name: "agriculture-staging-endpoint"
+
+  prod:
+    workspace:
+      host: https://your-prod-workspace.cloud.databricks.com
+    variables:
+      serving_endpoint_name: "agriculture-prod-endpoint"
+
+# Jobs for data processing and analysis
+jobs:
+  plant_data_processor:
+    name: "Plant Data Processing Job"
+    tasks:
+      - task_key: "process_sensor_data"
+        job_cluster_key: "agriculture_cluster"
+        python_wheel_task:
+          package_name: "smart_agriculture"
+          entry_point: "process_data"
+          parameters: ["--input_table", "plant_sensor_data", "--output_table", "plant_analysis_results"]
+
+# Job clusters
+job_clusters:
+  agriculture_cluster:
+    new_cluster:
+      spark_version: "14.3.x-scala2.12"
+      node_type_id: "i3.xlarge"
+      num_workers: 2
+      autoscale:
+        min_workers: 1
+        max_workers: 4
+
+# Apps for the frontend
+apps:
+  agriculture_dashboard:
+    name: "Smart Agriculture Dashboard"
+    description: "Real-time plant monitoring dashboard"
+    resources:
+      - name: database
+    command:
+      - "npm"
+      - "run"
+      - "dev"
+    environment:
+      - name: "DATABASE_URL"
+        value_from: database
+      - name: "DATABRICKS_TOKEN"
+        value_from: databricks_token
+    port: 3000
+
+# Permissions
+permissions:
+  - level: CAN_MANAGE
+    service_principal_name: "agriculture-app-service-principal"
+    resource_type: database
+  - level: CAN_QUERY
+    service_principal_name: "agriculture-app-service-principal"
+    resource_type: serving_endpoint

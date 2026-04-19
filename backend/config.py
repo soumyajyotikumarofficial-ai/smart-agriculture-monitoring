@@ -1,4 +1,7 @@
 import os
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
 
 try:
     from dotenv import load_dotenv
@@ -26,6 +29,11 @@ class Settings:
         "sqlite:///./agriculture.sqlite"
     )
     
+    # Databricks configuration
+    DATABRICKS_HOST = os.getenv("DATABRICKS_HOST")
+    DATABRICKS_TOKEN = os.getenv("DATABRICKS_TOKEN")
+    USE_DATABRICKS = os.getenv("USE_DATABRICKS", "False").lower() == "true"
+    
     # ML Models
     DISEASE_MODEL_PATH = os.getenv(
         "DISEASE_MODEL_PATH",
@@ -48,8 +56,6 @@ class Settings:
     
     # Alert thresholds
     ALERT_DISEASE_CONFIDENCE = 0.7
-    CRITICAL_ALERT_MOISTURE = 35.0
-    CRITICAL_ALERT_TEMPERATURE = 35.0
     
     # CORS
     CORS_ORIGINS = [
@@ -58,10 +64,38 @@ class Settings:
         "http://127.0.0.1:3000",
         "http://127.0.0.1:8501",
     ]
+
+# Create settings instance
+settings = Settings()
+
+# Database setup
+if settings.USE_DATABRICKS:
+    # Use Databricks/Lakebase database
+    from sqlalchemy import create_engine
+    from sqlalchemy.pool import StaticPool
     
-    # JWT
-    SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
-    ALGORITHM = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES = 30
+    # For Databricks, we'll use the connection string provided
+    engine = create_engine(
+        settings.DATABASE_URL,
+        poolclass=StaticPool,
+        connect_args={
+            "sslmode": "require",
+        }
+    )
+else:
+    # Use SQLite for development
+    engine = create_engine(
+        settings.DATABASE_URL,
+        connect_args={"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {}
+    )
+
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 settings = Settings()

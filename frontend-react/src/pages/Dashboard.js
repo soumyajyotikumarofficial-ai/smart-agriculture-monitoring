@@ -19,10 +19,13 @@ function Dashboard({ plants, loading, onRefresh, apiBase }) {
   const [showAiModal, setShowAiModal] = useState(false);
   const [aiAnalysisResults, setAiAnalysisResults] = useState({});
   const [aiLoading, setAiLoading] = useState(false);
+  const [sensorData, setSensorData] = useState([]);
+  const [loadingSensorData, setLoadingSensorData] = useState(false);
 
   useEffect(() => {
     calculateStats();
     fetchAlerts();
+    fetchSensorData();
   }, [plants]);
 
   const calculateStats = () => {
@@ -41,6 +44,18 @@ function Dashboard({ plants, loading, onRefresh, apiBase }) {
       setAlerts(response.data.slice(0, 5)); // Get last 5 alerts
     } catch (error) {
       console.error('Failed to fetch alerts:', error);
+    }
+  };
+
+  const fetchSensorData = async () => {
+    setLoadingSensorData(true);
+    try {
+      const response = await axios.get(`${apiBase}/api/sensor-data?limit=20`);
+      setSensorData(response.data);
+    } catch (error) {
+      console.error('Failed to fetch sensor data:', error);
+    } finally {
+      setLoadingSensorData(false);
     }
   };
 
@@ -392,6 +407,63 @@ function Dashboard({ plants, loading, onRefresh, apiBase }) {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent Sensor Data */}
+      <div className="card">
+        <div className="card-header">
+          Recent Sensor Data ({sensorData.length})
+          <button 
+            className="btn-small" 
+            onClick={fetchSensorData}
+            disabled={loadingSensorData}
+          >
+            {loadingSensorData ? 'Loading...' : '🔄 Refresh'}
+          </button>
+        </div>
+
+        {sensorData.length === 0 ? (
+          <p style={{ padding: '20px', color: '#7f8c8d' }}>No sensor data available. Add some plants and sensor readings!</p>
+        ) : (
+          <div className="sensor-data-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Plant ID</th>
+                  <th>Source</th>
+                  <th>Temperature (°C)</th>
+                  <th>Humidity (%)</th>
+                  <th>Soil Moisture (%)</th>
+                  <th>Disease Info</th>
+                  <th>Analysis</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sensorData.map((data, index) => (
+                  <tr key={data.id || index}>
+                    <td>{data.plant_id}</td>
+                    <td>
+                      <span className={`source-badge ${data.input_source.toLowerCase()}`}>
+                        {data.input_source}
+                      </span>
+                    </td>
+                    <td>{data.temperature}°C</td>
+                    <td>{data.humidity}%</td>
+                    <td>{data.soil_moisture}%</td>
+                    <td>{data.disease_info || '-'}</td>
+                    <td>
+                      <span className={`health-badge ${data.disease_info ? 'diseased' : 'healthy'}`}>
+                        {data.disease_info ? 'Needs Attention' : 'Healthy'}
+                      </span>
+                    </td>
+                    <td>{new Date(data.created_on).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

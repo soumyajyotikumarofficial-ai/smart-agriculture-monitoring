@@ -3,6 +3,11 @@ from typing import Optional, List
 from enum import Enum
 from datetime import datetime
 
+class InputSource(str, Enum):
+    """Data input source enumeration"""
+    USER = "USER"
+    RPI = "RPI"
+
 class HealthStatus(str, Enum):
     """Plant health status enumeration"""
     HEALTHY = "healthy"
@@ -19,19 +24,13 @@ class SeverityLevel(str, Enum):
 # Plant Schemas
 class PlantCreate(BaseModel):
     """Schema for creating a new plant"""
-    name: str = Field(..., min_length=1, max_length=100)
-    species: str = Field(..., min_length=1, max_length=100)
-    variety: Optional[str] = None
-    location: str = Field(..., min_length=1, max_length=100)
-    soil_type: Optional[str] = None
-    planting_date: Optional[datetime] = None
+    plant_id: str = Field(..., min_length=1, max_length=50)
+    plant_name: Optional[str] = Field(None, max_length=100)
 
 class PlantResponse(PlantCreate):
     """Schema for plant response"""
-    id: int
-    current_health_status: HealthStatus = HealthStatus.HEALTHY
-    created_at: datetime
-    updated_at: datetime
+    created_on: datetime
+    updated_on: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -39,34 +38,44 @@ class PlantResponse(PlantCreate):
 # Sensor Data Schemas
 class SensorDataCreate(BaseModel):
     """Schema for sensor data"""
-    plant_id: int
-    moisture: float = Field(..., ge=0, le=100)
+    plant_id: str = Field(..., min_length=1, max_length=50)
     temperature: float = Field(..., ge=-50, le=60)
     humidity: float = Field(..., ge=0, le=100)
-    ph: float = Field(..., ge=0, le=14)
-    light_intensity: float = Field(..., ge=0)
-    nitrogen: Optional[float] = None
-    phosphorus: Optional[float] = None
-    potassium: Optional[float] = None
+    soil_moisture: float = Field(..., ge=0, le=100)
+    input_source: InputSource
+    disease_info: Optional[str] = Field(None, max_length=500)
+
+class SensorDataOptional(BaseModel):
+    """Schema for optional sensor data submission with plants"""
+    temperature: Optional[float] = Field(None, ge=-50, le=60)
+    humidity: Optional[float] = Field(None, ge=0, le=100)
+    soil_moisture: Optional[float] = Field(None, ge=0, le=100)
+    input_source: Optional[InputSource] = None
+    disease_info: Optional[str] = Field(None, max_length=500)
 
 class SensorDataResponse(SensorDataCreate):
     """Schema for sensor data response"""
     id: int
-    timestamp: datetime
+    created_on: datetime
+    updated_on: Optional[datetime] = None
 
     class Config:
         from_attributes = True
 
+class SensorDataBatchCreate(BaseModel):
+    """Schema for batch sensor data input"""
+    data: List[SensorDataCreate]
+
 # Disease Analysis Schemas
 class DiseaseAnalysisRequest(BaseModel):
     """Schema for disease analysis request"""
-    plant_id: int
+    plant_id: str
     image_data: Optional[str] = None  # Base64 encoded image
     sensor_data: Optional[SensorDataCreate] = None
 
 class DiseaseAnalysisResponse(BaseModel):
     """Schema for disease analysis response"""
-    plant_id: int
+    plant_id: str
     disease_detected: bool
     disease_type: Optional[str] = None
     confidence: float = Field(..., ge=0, le=1)
@@ -74,10 +83,40 @@ class DiseaseAnalysisResponse(BaseModel):
     recommendations: List[str]
     timestamp: datetime
 
+# Analysis Result Schemas (Output Table)
+class AnalysisResultCreate(BaseModel):
+    """Schema for creating analysis result"""
+    plant_id: str
+    health_status: HealthStatus
+    temperature: Optional[float] = None
+    humidity: Optional[float] = None
+    soil_moisture: Optional[float] = None
+    input_source: Optional[str] = None
+    health_score: Optional[float] = None
+    confidence_score: Optional[float] = None
+    detected_disease: Optional[str] = None
+    watering_recommendation: Optional[str] = None
+    fertilization_recommendation: Optional[str] = None
+    pest_control_recommendation: Optional[str] = None
+    general_care_tips: Optional[str] = None
+    ai_provider: Optional[str] = None
+    ai_model: Optional[str] = None
+    processing_time_ms: Optional[int] = None
+
+class AnalysisResultResponse(AnalysisResultCreate):
+    """Schema for analysis result response"""
+    id: int
+    analysis_timestamp: datetime
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 # Alert Schemas
 class AlertCreate(BaseModel):
     """Schema for creating an alert"""
-    plant_id: int
+    plant_id: str
     title: str
     description: str
     severity: SeverityLevel

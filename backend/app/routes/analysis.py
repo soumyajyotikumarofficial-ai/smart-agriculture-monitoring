@@ -78,7 +78,7 @@ async def analyze_sensors(sensor_data: SensorDataCreate):
 
 @router.post("/combined")
 async def analyze_combined(
-    plant_id: int,
+    plant_id: str,
     image_data: Optional[str] = None,
     sensor_data: Optional[SensorDataCreate] = None,
 ):

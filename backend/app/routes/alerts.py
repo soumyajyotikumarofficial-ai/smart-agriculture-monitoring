@@ -1,53 +1,61 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
 from typing import List, Optional
-from app.models.schemas import AlertResponse, SensorDataCreate
-from app.services.alert_service import AlertService
-from datetime import datetime
+from app.models.schemas import AlertResponse, AlertCreate, SensorDataCreate
+from app.models.database import Alert
+from config import get_db
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
 
-# Initialize alert service
-alert_service = AlertService()
-
-# In-memory storage for alerts
-alerts_db = {}
-alert_counter = 0
-
 @router.get("/", response_model=List[AlertResponse])
 async def get_alerts(
-    plant_id: Optional[int] = None,
+    plant_id: Optional[str] = None,
     severity: Optional[str] = None,
     resolved: Optional[bool] = None,
+    db: Session = Depends(get_db)
 ):
     """Get all alerts with optional filtering"""
-    alerts = list(alerts_db.values())
+    query = db.query(Alert)
     
     if plant_id:
-        alerts = [a for a in alerts if a["plant_id"] == plant_id]
+        query = query.filter(Alert.plant_id == plant_id)
     
     if severity:
-        alerts = [a for a in alerts if a["severity"] == severity]
+        query = query.filter(Alert.severity == severity)
     
     if resolved is not None:
-        alerts = [a for a in alerts if a.get("is_resolved", False) == resolved]
+        query = query.filter(Alert.is_resolved == (1 if resolved else 0))
     
-    return alerts
+    return query.order_by(Alert.created_at.desc()).all()
 
-@router.post("/{plant_id}/generate")
-async def generate_alerts(
-    plant_id: int,
-    sensor_data: SensorDataCreate,
-    disease_detected: Optional[bool] = False,
-    disease_type: Optional[str] = None,
-    disease_confidence: Optional[float] = 0.0,
-):
-    """Generate alerts for a plant based on analysis"""
-    global alert_counter
+@router.post("/", response_model=AlertResponse)
+async def create_alert(alert: AlertCreate, db: Session = Depends(get_db)):
+    """Create a new alert"""
+    db_alert = Alert(
+        plant_id=alert.plant_id,
+        title=alert.title,
+        description=alert.description,
+        severity=alert.severity,
+        alert_type=alert.alert_type
+    )
+    db.add(db_alert)
+    db.commit()
+    db.refresh(db_alert)
+    return db_alert
+
+@router.put("/{alert_id}/resolve")
+async def resolve_alert(alert_id: int, db: Session = Depends(get_db)):
+    """Mark an alert as resolved"""
+    from datetime import datetime
+    alert = db.query(Alert).filter(Alert.id == alert_id).first()
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
     
-    from app.services.sensor_analysis import SensorAnalysisService
-    sensor_service = SensorAnalysisService()
-    
-    # Analyze sensors
+    alert.is_resolved = 1
+    alert.resolved_at = datetime.now()
+    db.commit()
+    db.refresh(alert)
+    return {"message": "Alert resolved", "alert": alert}
     data_dict = sensor_data.dict()
     _, sensor_analysis, _ = sensor_service.analyze_sensors(data_dict)
     

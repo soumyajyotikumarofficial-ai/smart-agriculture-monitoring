@@ -477,6 +477,69 @@
   line-height: 1.5;
 }
 
+/* Sensor Data Table */
+.sensor-data-table {
+  overflow-x: auto;
+}
+
+.sensor-data-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sensor-data-table thead {
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #ecf0f1;
+}
+
+.sensor-data-table th {
+  padding: 15px;
+  text-align: left;
+  font-weight: 600;
+  color: #2c3e50;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.sensor-data-table tbody tr {
+  border-bottom: 1px solid #ecf0f1;
+  transition: background-color 0.2s;
+}
+
+.sensor-data-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+.sensor-data-table td {
+  padding: 12px 15px;
+  color: #555;
+}
+
+.source-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.source-badge.manual {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.source-badge.rpi {
+  background-color: #cfe2ff;
+  color: #084298;
+}
+
+.source-badge.simulated {
+  background-color: #f0f0f0;
+  color: #666;
+}
+
 /* Card */
 .card {
   background: white;
@@ -492,6 +555,29 @@
   font-weight: 600;
   color: #2c3e50;
   border-radius: 8px 8px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-small {
+  padding: 8px 16px;
+  font-size: 12px;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.btn-small:hover {
+  background-color: #2980b9;
+}
+
+.btn-small:disabled {
+  background-color: #95a5a6;
+  cursor: not-allowed;
 }
 
 /* Loading */
